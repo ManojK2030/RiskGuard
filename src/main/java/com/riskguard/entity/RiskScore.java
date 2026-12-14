@@ -3,14 +3,16 @@ package com.riskguard.entity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "risk_scores")
-@Data
+@Table(name = "risk_scores", indexes = @Index(name = "idx_risk_scores_entity", columnList = "risk_entity_id"))
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -30,7 +32,6 @@ public class RiskScore {
 
     @Column(nullable = false)
     private Integer score;
-
 
     @Enumerated(EnumType.STRING)
     @Column(name = "risk_level", nullable = false, length = 20)

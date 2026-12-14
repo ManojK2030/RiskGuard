@@ -30,7 +30,6 @@ public class RiskEntityResponse {
                 .entityType(entity.getEntityType())
                 .referenceId(entity.getReferenceId())
                 .amount(entity.getAmount())
-
                 .currency(entity.getCurrency())
                 .sourceAccount(entity.getSourceAccount())
                 .destinationAccount(entity.getDestinationAccount())

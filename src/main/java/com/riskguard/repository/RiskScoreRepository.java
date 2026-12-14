@@ -8,5 +8,5 @@ import java.util.List;
 
 @Repository
 public interface RiskScoreRepository extends JpaRepository<RiskScore, Long> {
-    List<RiskScore> findByRiskEntityId(Long riskEntityId);
+    List<RiskScore> findByRiskEntityIdOrderByScoredAtDesc(Long riskEntityId);
 }

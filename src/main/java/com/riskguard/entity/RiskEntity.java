@@ -3,15 +3,21 @@ package com.riskguard.entity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "risk_entities")
-@Data
+@Table(name = "risk_entities", indexes = {
+        @Index(name = "idx_risk_entities_status", columnList = "status"),
+        @Index(name = "idx_risk_entities_submitted_by", columnList = "submitted_by"),
+        @Index(name = "idx_risk_entities_source_created", columnList = "source_account, created_at")
+})
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -30,7 +36,6 @@ public class RiskEntity {
 
     @Column(precision = 15, scale = 2)
     private BigDecimal amount;
-
 
     @Column(length = 10)
     private String currency;
@@ -55,6 +60,12 @@ public class RiskEntity {
     @Builder.Default
     private Status status = Status.PENDING;
 
+    // Soft delete: the row stays for the audit trail (audit_records keeps a
+    // foreign key to it) but is hidden from every read endpoint.
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean deleted = false;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
@@ -63,7 +74,6 @@ public class RiskEntity {
     public enum EntityType {
         TRANSACTION, CUSTOMER, APPLICATION
     }
-
 
     public enum Status {
         PENDING, SCORED, FLAGGED, CLEARED

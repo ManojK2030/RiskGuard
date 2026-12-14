@@ -1,0 +1,72 @@
+# Safe to commit: every secret comes from an environment variable.
+# Defaults are only for local development - override them in any real deployment.
+spring:
+  application:
+    name: riskguard
+
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/riskguard?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    hikari:
+      pool-name: RiskGuardHikariPool
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # schema.sql + data.sql run on startup (idempotent), then Hibernate only
+  # *validates* the mapping against that schema - it never alters tables.
+  sql:
+    init:
+      mode: always
+
+  data:
+    web:
+      pageable:
+        max-page-size: 100   # caps ?size= so one request can't pull the whole table
+
+  jpa:
+    open-in-view: false     # no lazy loading from the web layer; services fetch what they need
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 25
+        order_inserts: true
+        order_updates: true
+
+server:
+  port: 8080
+
+riskguard:
+  jwt:
+    # REQUIRED: at least 32 characters (256 bits) for HS256. No default on purpose.
+    secret: ${JWT_SECRET}
+    expiration-ms: ${JWT_EXPIRATION_MS:3600000}
+  # Optional: creates an ADMIN account at startup if it does not exist yet.
+  # Public /api/auth/register only ever creates VIEWER accounts.
+  bootstrap-admin:
+    username: ${ADMIN_USERNAME:}
+    password: ${ADMIN_PASSWORD:}
+    email: ${ADMIN_EMAIL:admin@riskguard.local}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.riskguard: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized

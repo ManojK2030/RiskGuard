@@ -1,33 +1,31 @@
 package com.riskguard.service;
 
+import com.riskguard.dto.PageResponse;
 import com.riskguard.dto.RiskEntityRequest;
 import com.riskguard.dto.RiskEntityResponse;
 import com.riskguard.entity.RiskEntity;
 import com.riskguard.entity.User;
+import com.riskguard.exception.ResourceNotFoundException;
 import com.riskguard.repository.RiskEntityRepository;
-import com.riskguard.repository.UserRepository;
+import com.riskguard.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
-import com.riskguard.service.AuditService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class RiskEntityService {
 
     private final RiskEntityRepository riskEntityRepository;
-    private final UserRepository userRepository;
     private final AuditService auditService;
+    private final CurrentUser currentUser;
 
+    @Transactional
     public RiskEntityResponse submit(RiskEntityRequest request, Authentication authentication) {
-        // authentication.getName() returns the username - populated by our
-        // JwtAuthenticationFilter back in piece 4. This is how a controller
-        // knows "who is making this request" without the client explicitly
-        // sending their own user ID (which they could lie about).
-        User submitter = userRepository.findByUsername(authentication.getName())
-                .orElseThrow(() -> new IllegalStateException("Authenticated user not found"));
+        User submitter = currentUser.from(authentication);
 
         RiskEntity entity = RiskEntity.builder()
                 .entityType(request.getEntityType())
@@ -40,40 +38,44 @@ public class RiskEntityService {
                 .build();   // status defaults to PENDING via @Builder.Default
 
         RiskEntity saved = riskEntityRepository.save(entity);
-     // inside submit(), right after riskEntityRepository.save(entity):
-        auditService.log("ENTITY_SUBMITTED", submitter, saved, "Entity type: " + saved.getEntityType(), null);
+        auditService.log("ENTITY_SUBMITTED", submitter, saved, "Entity type: " + saved.getEntityType());
         return RiskEntityResponse.fromEntity(saved);
     }
 
+    @Transactional(readOnly = true)
     public RiskEntityResponse getById(Long id) {
-        RiskEntity entity = riskEntityRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Risk entity not found: " + id));
+        return RiskEntityResponse.fromEntity(findActive(id));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<RiskEntityResponse> getAll(RiskEntity.Status status, Pageable pageable) {
+        Page<RiskEntity> page = (status == null)
+                ? riskEntityRepository.findByDeletedFalse(pageable)
+                : riskEntityRepository.findByStatusAndDeletedFalse(status, pageable);
+        return PageResponse.from(page, RiskEntityResponse::fromEntity);
+    }
+
+    /** Manual override by an ADMIN, e.g. clearing a FLAGGED entity after review. */
+    @Transactional
+    public RiskEntityResponse updateStatus(Long id, RiskEntity.Status newStatus, Authentication authentication) {
+        RiskEntity entity = findActive(id);
+        RiskEntity.Status oldStatus = entity.getStatus();
+        entity.setStatus(newStatus);   // managed entity: flushed on commit, no save() needed
+
+        auditService.log("STATUS_OVERRIDDEN", currentUser.from(authentication), entity,
+                oldStatus + " -> " + newStatus);
         return RiskEntityResponse.fromEntity(entity);
     }
 
-    public List<RiskEntityResponse> getAll() {
-        return riskEntityRepository.findAll().stream()
-                .map(RiskEntityResponse::fromEntity)
-                .toList();
+    @Transactional
+    public void softDelete(Long id, Authentication authentication) {
+        RiskEntity entity = findActive(id);
+        entity.setDeleted(true);
+        auditService.log("ENTITY_DELETED", currentUser.from(authentication), entity, "Soft delete");
     }
 
-    public List<RiskEntityResponse> getByStatus(RiskEntity.Status status) {
-        return riskEntityRepository.findByStatus(status).stream()
-                .map(RiskEntityResponse::fromEntity)
-                .toList();
-    }
-    public RiskEntityResponse updateStatus(Long id, RiskEntity.Status newStatus) {
-        RiskEntity entity = riskEntityRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Risk entity not found: " + id));
-        entity.setStatus(newStatus);
-        RiskEntity saved = riskEntityRepository.save(entity);
-        return RiskEntityResponse.fromEntity(saved);
-    }
-
-    public void softDelete(Long id) {
-        RiskEntity entity = riskEntityRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Risk entity not found: " + id));
-        entity.setStatus(RiskEntity.Status.CLEARED);  // reusing CLEARED as our "removed" state
-        riskEntityRepository.save(entity);
+    RiskEntity findActive(Long id) {
+        return riskEntityRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Risk entity not found: " + id));
     }
 }

@@ -33,6 +33,22 @@ class ThresholdCheckStrategyTest {
     }
 
     @Test
+    void scoresHundred_whenAmountIsDoubleTheThresholdOrMore() {
+        RiskEntity entity = RiskEntity.builder().amount(BigDecimal.valueOf(50000)).build();
+        ScoringRule rule = ScoringRule.builder().thresholdValue(BigDecimal.valueOf(10000)).build();
+
+        assertThat(strategy.calculateScore(entity, rule)).isEqualTo(100);
+    }
+
+    @Test
+    void doesNotDivideByZero_whenThresholdIsZero() {
+        RiskEntity entity = RiskEntity.builder().amount(BigDecimal.valueOf(1)).build();
+        ScoringRule rule = ScoringRule.builder().thresholdValue(BigDecimal.ZERO).build();
+
+        assertThat(strategy.calculateScore(entity, rule)).isEqualTo(100);
+    }
+
+    @Test
     void returnsCorrectRuleType() {
         assertThat(strategy.getRuleType()).isEqualTo("THRESHOLD_CHECK");
     }

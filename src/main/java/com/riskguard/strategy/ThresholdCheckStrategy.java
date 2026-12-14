@@ -17,8 +17,9 @@ public class ThresholdCheckStrategy implements ScoringStrategy {
         BigDecimal threshold = rule.getThresholdValue();
 
         if (amount.compareTo(threshold) <= 0) return 0;
+        if (threshold.signum() == 0) return 100; // any positive amount over a zero threshold; avoids divide-by-zero
 
-        // Score scales with how far over the threshold it is, capped at 100.
+        // Just over the threshold scores 50; double the threshold scores 100 (cap).
         BigDecimal excessRatio = amount.subtract(threshold)
                 .divide(threshold, 4, java.math.RoundingMode.HALF_UP);
         int score = Math.min(100, 50 + excessRatio.multiply(BigDecimal.valueOf(50)).intValue());

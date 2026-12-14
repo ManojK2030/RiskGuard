@@ -2,6 +2,7 @@ package com.riskguard.service;
 
 import com.riskguard.dto.RegisterRequest;
 import com.riskguard.entity.User;
+import com.riskguard.exception.DuplicateResourceException;
 import com.riskguard.repository.UserRepository;
 import com.riskguard.security.JwtService;
 import org.junit.jupiter.api.Test;
@@ -33,12 +34,11 @@ class AuthServiceTest {
         request.setUsername("manoj");
         request.setPassword("SecurePass123");
         request.setEmail("manoj@example.com");
-        request.setRole(User.Role.ADMIN);
 
         when(userRepository.existsByUsername("manoj")).thenReturn(true);
 
         assertThatThrownBy(() -> authService.register(request))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(DuplicateResourceException.class)
                 .hasMessageContaining("already taken");
 
         // Confirms we never even tried to hash a password or save a user
@@ -52,7 +52,6 @@ class AuthServiceTest {
         request.setUsername("newuser");
         request.setPassword("PlainPass123");
         request.setEmail("newuser@example.com");
-        request.setRole(User.Role.VIEWER);
 
         when(userRepository.existsByUsername("newuser")).thenReturn(false);
         when(userRepository.existsByEmail(anyString())).thenReturn(false);
@@ -64,5 +63,21 @@ class AuthServiceTest {
 
         verify(passwordEncoder).encode("PlainPass123");
         verify(userRepository).save(argThat(user -> user.getPassword().equals("hashed-value")));
+    }
+
+    @Test
+    void register_alwaysCreatesViewer_soNobodyCanSelfAssignAdmin() {
+        RegisterRequest request = new RegisterRequest();
+        request.setUsername("sneaky");
+        request.setPassword("PlainPass123");
+        request.setEmail("sneaky@example.com");
+
+        when(userRepository.existsByUsername(anyString())).thenReturn(false);
+        when(userRepository.existsByEmail(anyString())).thenReturn(false);
+        when(passwordEncoder.encode(anyString())).thenReturn("hashed-value");
+        when(jwtService.generateToken(any())).thenReturn("fake-jwt-token");
+
+        assertThat(authService.register(request).getRole()).isEqualTo("VIEWER");
+        verify(userRepository).save(argThat(user -> user.getRole() == User.Role.VIEWER));
     }
 }

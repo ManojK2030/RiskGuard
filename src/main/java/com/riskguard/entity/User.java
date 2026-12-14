@@ -3,14 +3,16 @@ package com.riskguard.entity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
-@Data                  // Lombok: generates getters, setters, equals(), hashCode(), toString()
+@Getter
+@Setter                 // no @Data on entities: its equals/hashCode/toString misbehave with lazy proxies
 @NoArgsConstructor      // JPA requires a no-arg constructor - it builds objects via reflection
 @AllArgsConstructor
 @Builder                 // lets us do User.builder().username("x").build() later

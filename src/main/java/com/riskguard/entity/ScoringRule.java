@@ -3,14 +3,16 @@ package com.riskguard.entity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "scoring_rules")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -23,13 +25,12 @@ public class ScoringRule {
     @Column(name = "rule_name", nullable = false, length = 100)
     private String ruleName;
 
-    // Maps to a ScoringStrategy implementation later (Strategy pattern, step 6)
+    // Matches ScoringStrategy#getRuleType() of one strategy bean (Strategy pattern)
     @Column(name = "rule_type", nullable = false, length = 50)
     private String ruleType;
 
     @Column(name = "threshold_value", precision = 15, scale = 2)
     private BigDecimal thresholdValue;
-
 
     @Column(nullable = false, precision = 5, scale = 2)
     @Builder.Default

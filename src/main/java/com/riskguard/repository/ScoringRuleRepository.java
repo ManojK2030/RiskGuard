@@ -9,4 +9,6 @@ import java.util.List;
 @Repository
 public interface ScoringRuleRepository extends JpaRepository<ScoringRule, Long> {
     List<ScoringRule> findByActiveTrue();
+
+    long countByActiveTrue();
 }

@@ -58,15 +58,12 @@ bin/
 # IDE - VS Code
 .vscode/
 
-# Spring Boot secrets - the actual config with real credentials
-application.yaml
-application.yml
+# Local-only Spring config overrides (application.yaml itself is committed:
+# it reads every secret from environment variables)
 application-local.yaml
 application-local.yml
 application-dev.yaml
 application-dev.yml
-!application-example.yaml
-!application-example.yml
 
 # Environment files
 .env

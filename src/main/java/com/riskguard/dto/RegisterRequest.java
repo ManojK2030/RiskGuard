@@ -1,9 +1,7 @@
 package com.riskguard.dto;
 
-import com.riskguard.entity.User;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -22,6 +20,6 @@ public class RegisterRequest {
     @Email
     private String email;
 
-    @NotNull
-    private User.Role role;
+    // No "role" field on purpose: self-registration always creates a VIEWER.
+    // Only an ADMIN can promote a user (PUT /api/admin/users/{id}/role).
 }

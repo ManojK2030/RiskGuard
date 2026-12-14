@@ -1,0 +1,22 @@
+# In-memory H2 (MySQL mode) so tests run with no external database.
+spring:
+  datasource:
+    url: jdbc:h2:mem:riskguard;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  sql:
+    init:
+      mode: never
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        generate_statistics: true
+
+riskguard:
+  jwt:
+    secret: test-secret-key-that-is-at-least-32-bytes-long!!
+  bootstrap-admin:
+    username: admin
+    password: AdminPass123

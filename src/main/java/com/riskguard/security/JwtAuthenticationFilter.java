@@ -30,7 +30,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,
             @NonNull HttpServletResponse response,
-
             @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
 
@@ -62,9 +61,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } catch (Exception e) {
-            // THIS is the line that was missing - now any parsing/validation
-
-            // failure is impossible to miss in the console.
+            // Bad signature, expired or malformed token: log it and continue
+            // unauthenticated - Spring Security then answers 401 for protected URLs.
             log.warn("JWT processing failed on {}: {} - {}",
                     request.getRequestURI(), e.getClass().getSimpleName(), e.getMessage());
         }

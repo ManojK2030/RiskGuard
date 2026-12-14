@@ -18,6 +18,8 @@ public class VelocityCheckStrategy implements ScoringStrategy {
     public int calculateScore(RiskEntity entity, ScoringRule rule) {
         if (entity.getSourceAccount() == null || rule.getThresholdValue() == null) return 0;
 
+        // thresholdValue = max entities allowed from one source account in 24h
+        // (the count includes the entity being scored).
         LocalDateTime windowStart = LocalDateTime.now().minusHours(24);
         long recentCount = riskEntityRepository
                 .countBySourceAccountAndCreatedAtAfter(entity.getSourceAccount(), windowStart);
@@ -30,7 +32,6 @@ public class VelocityCheckStrategy implements ScoringStrategy {
     }
 
     @Override
-
     public String getRuleType() {
         return "VELOCITY_CHECK";
     }

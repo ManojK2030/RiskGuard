@@ -3,14 +3,19 @@ package com.riskguard.entity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "audit_records")
-@Data
+@Table(name = "audit_records", indexes = {
+        @Index(name = "idx_audit_entity", columnList = "entity_id"),
+        @Index(name = "idx_audit_timestamp", columnList = "timestamp")
+})
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -30,7 +35,6 @@ public class AuditRecord {
     // Nullable - not every audit action is tied to a specific risk entity
     // (e.g. "RULE_UPDATED" relates to a ScoringRule, not a RiskEntity)
     @ManyToOne(fetch = FetchType.LAZY)
-
     @JoinColumn(name = "entity_id", nullable = true)
     private RiskEntity entity;
 

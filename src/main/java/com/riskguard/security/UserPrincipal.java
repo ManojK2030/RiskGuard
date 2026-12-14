@@ -27,7 +27,7 @@ public class UserPrincipal implements UserDetails {
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         // Spring Security's convention: role names must be prefixed with "ROLE_"
-        // for @PreAuthorize("hasRole('ADMIN')") style checks to work later.
+        // for @PreAuthorize("hasRole('ADMIN')") style checks to work.
         return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
     }
 
